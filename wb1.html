@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Cricket Team Registration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:Arial;background:#eef2f3}
+.box{background:#fff;padding:20px;margin:20px;border-radius:10px}
+input,button{padding:8px;margin:5px;width:95%}
+.player{border:1px solid #ccc;padding:10px;margin:5px;border-radius:6px}
+button{background:#28a745;color:#fff;border:none}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+<h2>📱 Captain Mobile OTP</h2>
+<input id="phone" placeholder="+91XXXXXXXXXX">
+<div id="recaptcha"></div>
+<button onclick="sendOTP()">Send OTP</button>
+
+<input id="otp" placeholder="Enter OTP">
+<button onclick="verifyOTP()">Verify OTP</button>
+</div>
+
+<div class="box" id="form" style="display:none">
+<h2>🏏 Team Registration (11 Players)</h2>
+<input id="team" placeholder="Team Name">
+<input id="captain" placeholder="Captain Name">
+<input id="password" type="password" placeholder="Set Password">
+
+<h3>Players</h3>
+<div id="players"></div>
+
+<button onclick="submitTeam()">Submit Team</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, RecaptchaVerifier, signInWithPhoneNumber }
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, setDoc, doc }
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+/* 🔴 PASTE YOUR FIREBASE CONFIG HERE 🔴 */
+const firebaseConfig = {
+  apiKey: "XXXX",
+  authDomain: "XXXX",
+  projectId: "XXXX",
+  storageBucket: "XXXX",
+  messagingSenderId: "XXXX",
+  appId: "XXXX"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+window.recaptchaVerifier =
+  new RecaptchaVerifier(auth, 'recaptcha', {});
+
+let confirmationResult;
+
+window.sendOTP = () => {
+  signInWithPhoneNumber(auth, phone.value, window.recaptchaVerifier)
+  .then(res=>{
+    confirmationResult=res;
+    alert("OTP Sent");
+  });
+};
+
+window.verifyOTP = () => {
+  confirmationResult.confirm(otp.value).then(()=>{
+    form.style.display="block";
+    loadPlayers();
+  }).catch(()=>alert("Wrong OTP"));
+};
+
+function loadPlayers(){
+  players.innerHTML="";
+  for(let i=1;i<=11;i++){
+    players.innerHTML+=`
+    <div class="player">
+    <b>Player ${i}</b>
+    <input placeholder="Name">
+    <input placeholder="Mobile">
+    <input placeholder="Aadhaar">
+    </div>`;
+  }
+}
+
+window.submitTeam = async () => {
+  let p=[];
+  document.querySelectorAll(".player").forEach(d=>{
+    let i=d.querySelectorAll("input");
+    p.push({name:i[0].value,mobile:i[1].value,aadhaar:i[2].value});
+  });
+
+  await setDoc(doc(db,"teams",team.value),{
+    team:team.value,
+    captain:captain.value,
+    password:password.value,
+    players:p
+  });
+
+  alert("Team Registered Successfully");
+};
+</script>
+
+</body>
+</html>
